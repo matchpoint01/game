@@ -1048,6 +1048,10 @@ img.pgi{object-fit:contain}
 .pld .plr{display:none}
 .sh-left .rw{flex:none!important;height:auto!important;min-height:0!important}.sh-mid{min-height:0!important}
 .sh-cols .sh-ps{margin-bottom:3px!important;gap:10px}.sh-cols .sh-ps .pgm{width:26px!important;height:28px!important}.sh-cols .sh-ps b{font-size:14px}.sh-cols .sh-box{padding-bottom:6px}
+/* distintivo PlayStyle só na ficha do jogador, não nas cartas do plantel/banco/pesquisa */
+.fc-pt{flex-direction:column;gap:2px;height:auto!important;padding:2px;box-sizing:border-box}
+.fc-pt .ptb{position:relative;display:block;width:max(18px,2.3em);height:max(18px,2.3em)}
+.fc-pt .ptb .pgm{width:100%!important;height:100%!important}
 </style></head><body>
 <canvas id="c"></canvas>
 
@@ -2647,7 +2651,7 @@ const psIcon=(k,l)=>PSN[k]?`<img class="pgm pgi ${l>1?"g":"s"}" data-k="${k}" da
 addEventListener("error",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("pgi")){const h=document.createElement("span");h.innerHTML=psSvg(t.dataset.k,+t.dataset.l);t.replaceWith(h.firstChild)}},true);
 function cardHTML(p,g,i,extra,ov){const at=g?` data-g="${g}" data-i="${i}"`:"",st=ks=>`<div>${ks.map(k=>`<span><b>${p[k]}</b>${k.toUpperCase()}</span>`).join("")}</div>`;
  const tr=p.ovr>=88?"t0":p.ovr>=82?"t1":p.ovr>=75?"t2":"t3";
- return `<div class="fc ${p.ovr<=80?"ir ":""}${tr}${extra||""}"${at} title="${p.name}"><div class="fc-l"><b>${p.ovr}</b><i>${p.position}</i><span class="fl">${flag(p.country)}</span><img class="cl" data-crest="${p.team}" src="${CR[p.team]}" alt=""></div><div class="fc-ph">${photo(p)}</div><div class="fc-nm">${shortName(p.name)}</div><div class="fc-st">${st(["pac","sho","pas"])}${st(["dri","def","phy"])}</div>${ov||""}${(psxOf(p)||[]).length?`<div class="fc-pb">${psxOf(p).map(([k,l])=>psIcon(k,l)).join("")}</div>${(()=>{const a=[...psxOf(p)].sort((x,y)=>y[1]-x[1]),b=a[0];return `<div class="fc-pt">${psIcon(b[0],b[1])}${a.length>1?`<i>${a.length}</i>`:""}</div>`})()}`:""}</div>`}
+ return `<div class="fc ${p.ovr<=80?"ir ":""}${tr}${extra||""}"${at} title="${p.name}"><div class="fc-l"><b>${p.ovr}</b><i>${p.position}</i><span class="fl">${flag(p.country)}</span><img class="cl" data-crest="${p.team}" src="${CR[p.team]}" alt=""></div><div class="fc-ph">${photo(p)}</div><div class="fc-nm">${shortName(p.name)}</div><div class="fc-st">${st(["pac","sho","pas"])}${st(["dri","def","phy"])}</div>${ov||""}${(psxOf(p)||[]).length?`<div class="fc-pb">${psxOf(p).map(([k,l])=>psIcon(k,l)).join("")}</div>${(()=>{const a=[...psxOf(p)].sort((x,y)=>y[1]-x[1]),b=a[0];return `<div class="fc-pt n${a.length}">${a.map(([k,l])=>`<span class="ptb">${psIcon(k,l)}</span>`).join("")}</div>`})()}`:""}</div>`}
 
 // ----- Menu principal (inspirado no FIFA 19) -----
 function seg(attr,items,cur){return items.map(([v,l])=>`<button data-a="${attr}:${v}" aria-pressed="${String(v)===String(cur)}">${l}</button>`).join("")}

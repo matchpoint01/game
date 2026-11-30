@@ -1816,8 +1816,9 @@ function shoot(p,aimZ,v,mode){stSpike(p,3);p.sh++;const s=cl(p.st.sho/100,0,1),m
  const _fid=mode==="f"?"fin":mode==="p"?"pow":dist<30?"cold":null,aS=_fid?mod(p,mode==="f"?"accF":mode==="p"?"accP":"accN"):0,aPn=ball.pen?mod(p,"accPen"):0,aL=(dist>20?mod(p,"accLong"):0)-(dist<8?mod(p,"boxPen"):0)+(dist<18?mod(p,"accFirst"):0)+mod(p,"accFin")+(mode==="n"?mod(p,"low")*.6:0)+(freeM?mod(p,"accSP"):0),aT=cl(aS+aPn+aL,-.3,.55);sig*=1-aT;const psK=(1+aT*.35+(mode==="p"?mod(p,"accP"):0))*(1-.06*fw)*(1-(dist>22?mod(p,"powLong"):0));if(aS&&_fid)psPop(p,_fid);if(aPn)psPop(p,"pen");
  const _dg=(p.side>0?away:home)[0],_gkOff=_dg&&Math.abs(gx-_dg.mesh.position.x)>5.2,_chip=mod(p,"accChip")>0&&_gkOff&&dist<27&&!ball.pen&&mode!=="p";   // PlayStyles extra: baixo, acrobático, gamechanger, chapéu
  if(mode==="n"&&mod(p,"low"))psPop(p,"low");
- if(ball.position.y>.55&&mod(p,"acro")){sig*=1-mod(p,"acro");psPop(p,"acro")}
- if(Math.abs(m.z)>9&&mod(p,"gc")){sig*=1-mod(p,"gc")*1.2;psPop(p,"gc")}
+ const _sd=m.z>=0?1:-1;let _tv=false;
+ if(ball.position.y>.55&&mod(p,"acro")){sig*=1-mod(p,"acro")*1.2;psPop(p,"acro");p.fx={type:ball.position.y>=1.25?"bike":"scissor",t:0,dur:.75,side:_sd};logEv("REMATE",`  → ${p.name} (Acrobático) salta e remata de forma acrobática`)}   // bola alta: salto + remate acrobático
+ else if(mod(p,"gc")&&!p.fx&&Math.random()<(mode==="f"?.5:.3)){_tv=true;const close=dist<13&&Math.random()<.35;sig*=1-mod(p,"gc")*1.8;psPop(p,"gc");p.fx={type:close?"heel":"trivela",t:0,dur:.5,side:_sd};if(close)_tv=false;logEv("REMATE",`  → ${p.name} (Gamechanger) remata ${close?"de calcanhar":"de trivela"} · precisão +${Math.round(mod(p,"gc")*180)}%`)}   // remate criativo: trivela (curva extra) ou calcanhar
  if(_chip){sig*=1-mod(p,"accChip");psPop(p,"chip")}
  const _ck=_chip?.8:1;   // PlayStyles de finalização: mais precisão e velocidade   // erro em sino: a maioria perto do alvo, alguns muito fora
  const AM=aimY!==null;let tz=AM?aimZ*(GW-.35):aimZ*(GW-.7),curve=0;
@@ -1828,14 +1829,14 @@ function shoot(p,aimZ,v,mode){stSpike(p,3);p.sh++;const s=cl(p.st.sho/100,0,1),m
  else tmp.set(gx-m.x,0,tz-m.z).normalize();
  if(mode==="f"){   // finesse: curva única (como no FIFA): sai para fora do alvo e fecha para dentro, o vetor roda a ritmo constante
   const aT=Math.atan2(tmp.z,tmp.x),D=FR?Math.max(dist,12):Math.hypot(gx-m.x,tz-m.z),sgx=Math.cos(aT)>=0?1:-1,c=(m.z>=0?1:-1)*sgx,psi=(AM?.44:FR?.42:.30)*(.85+.15*v);
-  Tf=cl(D/(power*.9),.4,3);turnW=c*2*psi/Tf;const a0=aT-c*psi;tmp.set(Math.cos(a0),0,Math.sin(a0))}
+  Tf=cl(D/(power*.9),.4,3);turnW=c*2*psi/Tf*(_tv?1.3:1);const a0=aT-c*psi;tmp.set(Math.cos(a0),0,Math.sin(a0))}
  else if(!FR)Tf=Math.max(.2,Math.abs(gx-ball.position.x)-.3)/Math.max(6,Math.abs(tmp.x)*power);   // tempo real até à linha de baliza
  const ty=AM?cl(.15+aimY*2.3+gz()*sig*.22,.05,7):0,vyA=AM?cl((ty-ball.position.y+4.9*Tf*Tf)/Tf,.5,13):0;
  let vy=AM?vyA:mode==="f"?cl((rnd(.9,1.7)+4.9*Tf*Tf)/Tf,3.2,9):mode==="p"?.35+dist*.015+over(v)*rnd(0,4):mode==="f"?cl((rnd(1.1,1.9)+4.9*Tf*Tf)/Tf,3.5,9.5):Math.min(5.5,1.2+dist*.1*(.6+Math.random()*.5))+over(v)*rnd(0,4);
  kickDesc={c:"REMATE",t:`${p.name} (SHO ${p.st.sho}) remata ${mode==="f"?"de finesse":mode==="p"?"com força":"normal"}${p.team&&ball.pen?" [penálti]":""} a ${dist.toFixed(1)} m · carga ${Math.round(v*100)}% · erro ±${sig.toFixed(1)} m · alvo z=${tz.toFixed(1)}${_ft}${stZ(p)>=2?" · cansaço zona "+stZ(p):""}`};
  if(_chip&&!AM)vy=cl((rnd(1.9,2.3)+4.9*Tf*Tf)/Tf,3.8,9);   // chapéu por cima do GR adiantado
  kick(p,tmp.x*power*psK*shootQ.pow*_ck,mode==="f"?vy:vy+Math.max(0,dist-22)*rnd(-.03,.06),tmp.z*power*psK*shootQ.pow*_ck);
- ball.accT=0;ball.turnT=0;if(mode==="f"){ball.turn=turnW;ball.turnT=Tf*1.8}
+ ball.accT=0;ball.turnT=0;if(mode==="f"){ball.turn=turnW;ball.turnT=Tf*1.8}else if(_tv&&!FR&&Tf){ball.turn=(m.z>=0?1:-1)*(gx>m.x?1:-1)*.22;ball.turnT=Tf*1.3}   // trivela em remate normal/potente: curva leve
  const dg=(p.side>0?away:home)[0];ball.shot=true;logEv("REMATE",`  → guarda-redes ${dg.name} (nível ${cfgOf(dg).gk.toFixed(2)}): ${ball.pen?"penálti":"chance de bater o GR "+Math.round(100*(mode==="f"?cl(.35+(power-17)/60,.35,.75):cl((power-17)/38,0,.5))/cfgOf(dg).gk)+"%"}`);if(AM){const cn=Math.max(0,Math.abs(aimZ)-.5)/.5,hi=Math.abs(tz)>GW+.05||ty>GH+.05?0:1;let bp=ball.pen?.22+.55*cn+.12*Math.max(0,aimY-.7)-.18*Math.max(0,.45-v):.18+.5*cn+.15*Math.max(0,aimY-.7)+(power-17)/90;bp=cl(bp/cfgOf(dg).gk*(ball.pen?1.1:1),0,.93);ball.beat=hi&&Math.random()<bp;logEv("REMATE",`  → alvo: z=${tz.toFixed(1)} m, altura ${ty.toFixed(1)} m ${hi?"(dentro da baliza)":"(FORA da baliza)"} · chance de bater o GR ${Math.round(bp*hi*100)}%`);aimY=null;return}
  ball.beat=ball.pen?Math.random()<.5/cfgOf(dg).gk:Math.random()<(mode==="f"?cl(.35+(power-17)/60,.35,.75):cl((power-17)/38,0,.5))/cfgOf(dg).gk;
  if(FR){const tt=FR.x*p.side>.05?(gx-m.x)/FR.x:-1,zc=m.z+FR.z*tt,ok=tt>0&&Math.abs(zc)<GW+1.3;logEv("REMATE",`  → mira livre ${mAimOn()?"(rato)":"(auto)"} (${FR.x.toFixed(2)},${FR.z.toFixed(2)}) de (${m.x.toFixed(0)},${m.z.toFixed(0)}): direção ${Math.round(Math.atan2(FR.z,FR.x)*57.3)}° ${ok?"(aponta à baliza)":"(NÃO aponta à baliza)"}`);if(!ok){ball.shot=false;ball.beat=false}}}
@@ -2505,7 +2506,7 @@ function strikeStart(kind,mode){const p=H;if(!p||(p.ftCD||0)>0||p.stun>0||p.slid
  p.fts={kind:pr.kind,mode,t:0,done:false,pr,delay:Math.max(0,pr.t-(pr.kind==="bike"?.34:pr.kind==="volley"?.1:.06))};return true}
 const shootQK={first:[1.2,.96],volley:[1.5,1.06],bike:[2.1,.92]};
 function strikeShot(p,kind,mode,q){const m=p.mesh.position,K=shootQK[kind];
- if(kind==="bike"){const pf=cl(.55-(p.st.dri+p.st.sho-140)/200,.12,.6)+(1-q)*.2;if(Math.random()<pf){ball.velocity.set(p.side*rnd(.5,3),rnd(1.5,3.5),rnd(-3,3));ball.lastTouch=p;ball.owner=null;ball.shot=false;ball.dlb=true;logEv("REMATE",`${p.name} tenta a BICICLETA mas falha o contacto (${Math.round(pf*100)}% de falhar com DRI ${p.st.dri}/SHO ${p.st.sho})`);sfx("kick",.4);return}}
+ if(kind==="bike"){p.fx={type:"bike",t:0,dur:.75,side:m.z>=0?1:-1};psPop(p,"acro");const pf=(cl(.55-(p.st.dri+p.st.sho-140)/200,.12,.6)+(1-q)*.2)*(1-cl(mod(p,"acro")*2.5,0,.6));if(Math.random()<pf){ball.velocity.set(p.side*rnd(.5,3),rnd(1.5,3.5),rnd(-3,3));ball.lastTouch=p;ball.owner=null;ball.shot=false;ball.dlb=true;logEv("REMATE",`${p.name} tenta a BICICLETA mas falha o contacto (${Math.round(pf*100)}% de falhar com DRI ${p.st.dri}/SHO ${p.st.sho})`);sfx("kick",.4);return}}
  shootQ.sig=K[0]*(1.5-.5*q);shootQ.pow=K[1];ball.owner=null;freeShot=mAimOn()?freeDirFor(p):null;const az=aimZ(p);shoot(p,az,kind==="volley"?.66:kind==="bike"?.6:.56,mode);freeShot=null;shootQ.sig=1;shootQ.pow=1;
  if(kind==="volley")ball.velocity.y*=.6;
  logEv("REMATE",`${p.name} ${kind==="first"?"remata DE PRIMEIRA":kind==="volley"?"remata de VOLEIO":"acerta uma BICICLETA"} (qualidade do contacto ${Math.round(q*100)}%)`)}
@@ -3054,6 +3055,12 @@ function animate(dt,t){rainStep(t);const cel=gameState==="GOAL_CELEBRATION";if(d
   else if(p.fk>0){const u=1-cl(p.fk/.5,0,1);l0=1.15*Math.sin(u*Math.PI);pitch=-.1*Math.sin(u*Math.PI)}
   else if(p===H&&charge.on){l1=-.95*charge.t;pitch=-.12*charge.t;a0=-.4*charge.t;a1=.4*charge.t}
   if(p.tk>0){l0=1.5;l1=-.4;pitch=.5;a0=-.8;a1=.8}
+  if(p.fx){const F=p.fx;F.t+=dt;const u=cl(F.t/F.dur,0,1),sn=Math.sin(u*Math.PI);   // remates acrobáticos / criativos
+   if(F.type==="bike"){yoff=sn*1.05;pitch=-sn*1.25;l0=u<.4?-1.1*(u/.4):-1.1+3.4*ease(cl((u-.4)/.35,0,1));l1=.9*sn;a0=-1.2*sn;a1=1.2*sn}
+   else if(F.type==="scissor"){yoff=sn*.7;roll=sn*.85*F.side;pitch=-.3*sn;l0=u<.4?-1.3*(u/.4):-1.3+3.2*ease(cl((u-.4)/.35,0,1));l1=-.5*sn;a0=-1*sn;a1=sn}
+   else if(F.type==="trivela"){roll=.35*sn*F.side;pitch=.04;l0=u<.3?-.6*(u/.3):-.6+2.3*ease(cl((u-.3)/.5,0,1));l1=-.3*sn;a0=.5;a1=-.9}
+   else if(F.type==="heel"){pitch=.3*sn;l0=-1.9*sn;l1=.3*sn;a0=-.4;a1=.4}
+   if(u>=1)p.fx=null}
   if(p.stun>0&&!p.slide){pitch=.22+Math.sin(t*22)*.04;l0*=.4;l1*=.4}
   let az0=0,az1=0;
   if(p.hold>0){p.hold-=dt;a0=-1.3;a1=-.5;az0=-.1;pitch=Math.max(pitch,.26)}   // pressão: defesa apoia a mão no ombro/costas do portador

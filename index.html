@@ -1222,7 +1222,7 @@ const OPP={k:"madrid"},other=k=>k==="portugal"?OPP.k:"portugal",rollOpp=()=>{OPP
 // ---------- Dificuldade ----------
 const DIFFS={
  easy:{label:"Fácil",desc:"Os adversários reagem devagar, desarmam pouco e falham mais passes.",spd:.86,react:.5,tackle:.55,aggr:.5,pass:.6,shot:.55,gk:.5,press:1,marks:3},
- medium:{label:"Médio",desc:"Equilíbrio entre desafio e fluidez.",spd:.93,react:.32,tackle:.8,aggr:.75,pass:.8,shot:.8,gk:.75,press:1,marks:4},
+ medium:{label:"Médio",desc:"Equilíbrio entre desafio e fluidez.",spd:.95,react:.27,tackle:.9,aggr:.8,pass:.8,shot:.8,gk:.85,press:1,marks:5},
  hard:{label:"Difícil",desc:"Pressão em dupla, marcação mais apertada e reação rápida.",spd:.98,react:.2,tackle:1,aggr:1,pass:1,shot:1,gk:1,press:2,marks:5},
  world:{label:"World Class",desc:"Máxima exigência: reação instantânea, desarmes certeiros e guarda-redes de elite.",spd:1.03,react:.12,tackle:1.15,aggr:1.2,pass:1.1,shot:1.1,gk:1.15,press:2,marks:5}};
 const ALLY={spd:.97,react:.22,tackle:.9,aggr:.7,pass:.95,shot:.9,gk:.95,press:1,marks:4};
@@ -1382,7 +1382,11 @@ Object.assign(PSS,RD.PSS);
 const pss=p=>PSS[p.name]||"n";
 const pinf=n=>{const a=PINFO[n]||[180,75,25,"R",3,3];return{h:a[0],w:a[1],a:a[2],f:a[3],wf:a[4],sm:a[5]}};
 // pé usado: o alvo à direita do corpo → pé direito; se não for o pé preferido, perde eficácia conforme o "pé fraco" (0 = pé forte/ambidestro, 1 = pé fraco 1★)
-function footW(p,ax,az){const d=p.dir,r=-ax*d.z+az*d.x,f=pinf(p.name),usedR=r>0;if(usedR===(f.f==="R"))return 0;return(5-f.wf)/4}
+function footSide(p,ax,az,rn){const d=p.dir,l=Math.hypot(ax,az)||1,r=(-ax*d.z+az*d.x)/l,f=pinf(p.name),sr=f.f==="R",tr=r>0;   // true = pé direito
+ if(Math.abs(r)<.22||tr===sr)return sr;   // alvo de frente ou do lado do pé forte
+ const pS=cl(.8-.55*Math.abs(r)-(f.wf-3)*.07,.1,.85);   // alvo do lado do pé fraco: muitas vezes remata na mesma com o pé forte (de frente ao corpo); só abre o outro pé quando está mesmo de lado
+ return(rn===undefined?Math.random():rn)<pS?sr:!sr}
+function footW(p,ax,az,rn){const f=pinf(p.name),usedR=footSide(p,ax,az,rn);if(usedR===(f.f==="R"))return 0;return(5-f.wf)/4}
 const PSD={
  fin:{n:"Especialista em Chute Colocado",c:"Finalização",i:"★",d:["Chutes colocados com velocidade um pouco mais alta, efeito e precisão.","Chutes colocados com velocidade muito mais alta em curta e média distância."],m:["Buff: +8% precisão/curva.","Buff: +15% precisão e efeito máximo. Bot: Procura finesses em diagonal."]},
  cold:{n:"Finalização com frieza",c:"Finalização",i:"★",d:["Mais precisão e velocidade nas finalizações comuns de curta/média distância.","Muito mais precisão e velocidade nas finalizações comuns."],m:["Buff: +8% compostura simples.","Buff: +14% compostura e zero erro no 1x1. Bot: Finaliza com calma."]},
@@ -1774,7 +1778,7 @@ const over=v=>Math.pow(Math.max(0,(v-.5)/.5),2);
 const dBall=p=>Math.hypot(p.mesh.position.x-ball.position.x,p.mesh.position.z-ball.position.z);
 function setH(p){H.isControlled=false;H=p;p.isControlled=true;charge.on=false}
 function setOwner(p){ball.pen=false;ball.off=null;p.ctrl=sp?1:cl(1-(dBall(p)-.7)/1.2,0,1);p.shield=0;ball.owner=p;ball.lastTouch=p;p.cool=0;p.aiT=p.slot===0?.9:.25+cfgOf(p).react*.5;ball.intended=null;ball.shot=false;ball.accT=0}
-function kick(p,vx,vy,vz){ball.dlb=true;touchLog.push({p,side:p.side,i:recI});if(touchLog.length>16)touchLog.shift();const _pr=p;{const hs=Math.hypot(vx,vz),sp3=Math.hypot(vx,vy,vz);logEv(kickDesc?kickDesc.c:"BOLA",(kickDesc?kickDesc.t:p.name+" toca/limpa a bola")+` · vel ${sp3.toFixed(1)} m/s (${(sp3*3.6).toFixed(0)} km/h) · elevação ${(Math.atan2(vy,hs)*57.3).toFixed(0)}°`);kickDesc=null}{const z=stZ(p);if(z>=2&&p.slot!==0&&nearestOppTo(p)<4.5){const a=rnd(-12,12)*Math.PI/180*(z===3?1:fat(p)),c=Math.cos(a),s=Math.sin(a),x=vx*c-vz*s;vz=vx*s+vz*c;vx=x}}ball.owner=null;ball.velocity.set(vx,vy,vz);ball.position.y=Math.max(ball.position.y,R+.05);p.cool=.45;p.kP=cl(Math.hypot(vx,vy,vz)/30,.25,1);if(p.slot===0&&!p.feet){p.th=.4}else{p.kt=.2+.08*p.kP;p.ktD=p.kt}ball.lastTouch=p;ball.intended=null;ball.shot=false;ball.accT=0;ball.turnT=0;snapOff(_pr);{const sp_=Math.hypot(vx,vz);if(sp_>24)sfx("shot",cl(sp_/36,.5,1));else if(sp_>14)sfx("kick",cl(sp_/24,.5,1));else sfx("pass")}}
+function kick(p,vx,vy,vz){ball.dlb=true;touchLog.push({p,side:p.side,i:recI});if(touchLog.length>16)touchLog.shift();const _pr=p;{const hs=Math.hypot(vx,vz),sp3=Math.hypot(vx,vy,vz);logEv(kickDesc?kickDesc.c:"BOLA",(kickDesc?kickDesc.t:p.name+" toca/limpa a bola")+` · vel ${sp3.toFixed(1)} m/s (${(sp3*3.6).toFixed(0)} km/h) · elevação ${(Math.atan2(vy,hs)*57.3).toFixed(0)}°`);kickDesc=null}{const z=stZ(p);if(z>=2&&p.slot!==0&&nearestOppTo(p)<4.5){const a=rnd(-12,12)*Math.PI/180*(z===3?1:fat(p)),c=Math.cos(a),s=Math.sin(a),x=vx*c-vz*s;vz=vx*s+vz*c;vx=x}}ball.owner=null;ball.velocity.set(vx,vy,vz);ball.position.y=Math.max(ball.position.y,R+.05);p.cool=.45;p.kP=cl(Math.hypot(vx,vy,vz)/30,.25,1);if(p.slot===0&&!p.feet){p.th=.4}else{if(p.kLs)p.kLs=false;else p.kL=!footSide(p,vx,vz);p.kt=.2+.08*p.kP;p.ktD=p.kt}ball.lastTouch=p;ball.intended=null;ball.shot=false;ball.accT=0;ball.turnT=0;snapOff(_pr);{const sp_=Math.hypot(vx,vz);if(sp_>24)sfx("shot",cl(sp_/36,.5,1));else if(sp_>14)sfx("kick",cl(sp_/24,.5,1));else sfx("pass")}}
 function rank(team,excl){return team.filter(p=>p!==excl&&p.slot!==0).map(p=>[p,(p.mesh.position.x-ball.position.x)**2+(p.mesh.position.z-ball.position.z)**2]).sort((a,b)=>a[1]-b[1]).map(a=>a[0])}
 const nearest=(team,excl)=>rank(team,excl)[0]||null;
 const tsel={open:false,i:0};
@@ -1813,7 +1817,7 @@ function shoot(p,aimZ,v,mode){stSpike(p,3);p.sh++;const s=cl(p.st.sho/100,0,1),m
  sig+=Math.pow(Math.max(0,dist-16),1.45)*.05*(1.3-s*.55)*(mode==="f"?.8:1);   // a longa distância o erro cresce depressa (como no FIFA)
  sig+=v*v*1.1*(1.2-s*.45)*(mode==="f"?.7:1);   // quanto mais força, menos precisão
  const gz=()=>(Math.random()+Math.random()+Math.random()-1.5)*2;
- const _fa=(aimY===null&&freeShot)?freeShot:{x:gx-m.x,z:aimZ*GW-m.z},fw=footW(p,_fa.x,_fa.z);sig*=1+.28*fw-(fw?0:.05);if(pss(p)!==mode)sig*=1.1;sig*=1+.3*Math.max(0,(55-p.currentStamina)/55);const _ft=fw?` · pé fraco (${pinf(p.name).wf}★)`:" · pé forte";
+ const _fa=(aimY===null&&freeShot)?freeShot:{x:gx-m.x,z:aimZ*GW-m.z},_fr=Math.random(),fw=footW(p,_fa.x,_fa.z,_fr);p.kL=!footSide(p,_fa.x,_fa.z,_fr);p.kLs=true;sig*=1+.28*fw-(fw?0:.05);if(pss(p)!==mode)sig*=1.1;sig*=1+.3*Math.max(0,(55-p.currentStamina)/55);const _ft=fw?` · pé fraco (${pinf(p.name).wf}★)`:" · pé forte";
  const _fid=mode==="f"?"fin":mode==="p"?"pow":dist<30?"cold":null,aS=_fid?mod(p,mode==="f"?"accF":mode==="p"?"accP":"accN"):0,aPn=ball.pen?mod(p,"accPen"):0,aL=(dist>20?mod(p,"accLong"):0)-(dist<8?mod(p,"boxPen"):0)+(dist<18?mod(p,"accFirst"):0)+mod(p,"accFin")+(mode==="n"?mod(p,"low")*.6:0)+(freeM?mod(p,"accSP"):0),aT=cl(aS+aPn+aL,-.3,.55);sig*=1-aT;const psK=(1+aT*.35+(mode==="p"?mod(p,"accP"):0))*(1-.06*fw)*(1-(dist>22?mod(p,"powLong"):0));if(aS&&_fid)psPop(p,_fid);if(aPn)psPop(p,"pen");
  const _dg=(p.side>0?away:home)[0],_gkOff=_dg&&Math.abs(gx-_dg.mesh.position.x)>5.2,_chip=mod(p,"accChip")>0&&_gkOff&&dist<27&&!ball.pen&&mode!=="p";   // PlayStyles extra: baixo, acrobático, gamechanger, chapéu
  if(mode==="n"&&mod(p,"low"))psPop(p,"low");
@@ -1882,7 +1886,7 @@ function throwBall(p,a,v){const m=p.mesh.position,tm=p.side>0?home:away;let best
 function kickDir(p,a,v,lob,acc){const m=p.mesh.position,ang=(Math.random()-.5)*2*((1-cl(acc,0,1))*.15+over(v)*.2),c=Math.cos(ang),s=Math.sin(ang),dx=a.x*c-a.z*s,dz=a.x*s+a.z*c;
  if(lob){const d=8+30*v;lobTo(p,cl(m.x+dx*d,-L+2,L-2),cl(m.z+dz*d,-W+2,W-2),cl(4+d*.12,5,10))}
  else{const sp2=8+20*v;kick(p,dx*sp2,.3,dz*sp2)}}
-function humanPass(v,type,force){const p=H,a=mAimOn()?new T.Vector3(mAim.x,0,mAim.z).normalize():(p.in.lengthSq()?p.in:p.dir),m=p.mesh.position,lob=type==="lob",thru=type==="thru";let best=null,bs=-9;
+function humanPass(v,type,force){const p=H,a=(sp&&sp.aim.lengthSq()>.01)?new T.Vector3(sp.aim.x,0,sp.aim.z).normalize():mAimOn()?new T.Vector3(mAim.x,0,mAim.z).normalize():(p.in.lengthSq()?p.in:p.dir),m=p.mesh.position,lob=type==="lob",thru=type==="thru";let best=null,bs=-9;
  for(const q of home){if(q===p)continue;const dx=q.mesh.position.x-m.x,dz=q.mesh.position.z-m.z,d=Math.hypot(dx,dz);if(d<3)continue;const dot=(dx*a.x+dz*a.z)/d;if(dot<(sp?(lob?.15:.2):lob?.35:thru?.3:.55)||(lob&&d<12&&!sp))continue;
   let s=dot*10+(lob?Math.min(d,40)*.16:-d*(thru?.03:.12));if(thru)s+=dx*p.side*.15;if(s>bs){bs=s;best=q}}
  const acc=p.st.pas/100;
@@ -1891,7 +1895,7 @@ function humanPass(v,type,force){const p=H,a=mAimOn()?new T.Vector3(mAim.x,0,mAi
  else if(lob){const toBox=(p.side*(L-9)-m.x)*p.side;if(force||(toBox>6&&toBox<40))cross(p,v,acc,charge.fx);else kickDir(p,a,v,true,acc)}
  else kickDir(p,a,thru?Math.min(1,v+.35):v,false,acc)}
 const lobK=(d,v)=>cl((.3+cl(v,0,1)*.85)/(.35+Math.min(d,50)/60),.3,1);   // alcance do passe alto: sem força, a bola não chega ao colega
-function lobSpot(){const p=H,a=mAimOn()?{x:mAim.x,z:mAim.z}:(p.in.lengthSq()?{x:p.in.x,z:p.in.z}:{x:p.dir.x,z:p.dir.z}),l=Math.hypot(a.x,a.z)||1,ax=a.x/l,az=a.z/l,m=p.mesh.position;let best=null,bs=-9;
+function lobSpot(){const p=H,a=(sp&&sp.aim.lengthSq()>.01)?{x:sp.aim.x,z:sp.aim.z}:mAimOn()?{x:mAim.x,z:mAim.z}:(p.in.lengthSq()?{x:p.in.x,z:p.in.z}:{x:p.dir.x,z:p.dir.z}),l=Math.hypot(a.x,a.z)||1,ax=a.x/l,az=a.z/l,m=p.mesh.position;let best=null,bs=-9;
  for(const q of home){if(q===p)continue;const dx=q.mesh.position.x-m.x,dz=q.mesh.position.z-m.z,d=Math.hypot(dx,dz);if(d<12)continue;const dot=(dx*ax+dz*az)/d;if(dot<.35)continue;const s=dot*10+Math.min(d,40)*.16;if(s>bs){bs=s;best=q}}
  if(best){const bx=best.mesh.position.x+best.vel.x*.7,bz=best.mesh.position.z+best.vel.z*.7,k=lobK(Math.hypot(bx-m.x,bz-m.z),charge.t);return{x:m.x+(bx-m.x)*k,z:m.z+(bz-m.z)*k,t:best}}const dd=16+charge.t*22;return{x:cl(m.x+ax*dd,-L+2,L-2),z:cl(m.z+az*dd,-W+2,W-2),t:null}}
 function laneBlocked(a,b,me){let n=0;const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1;
@@ -2029,6 +2033,8 @@ function defendPos(p,dt){const me=p.side,b=ball.position,own=-me*L,bd=(b.x-own)*
  let tx=own+me*td,tz=p.form.z*(grp==="ATT"?1:.9)*(fk==="4-4-2"?.86:1)+dzb*pull+p.width,mw=0,floor=Math.max(6,line-10);
  const bx0=tx,bz0=tz,mk=p.mark;
  {const dB=Math.hypot(b.x-m.x,b.z-m.z);if(dB<17&&!chasers[me].includes(p)&&grp!=="DEF"||dB<11&&grp==="DEF"&&!chasers[me].includes(p)){const k=(grp==="DEF"?.16:grp==="MID"?.34:.26)*(1-dB/17);tx+=(b.x-tx)*k;tz+=(b.z-tz)*k}}   // 2.ª linha fecha por zonas: quem está perto da bola dá um passo para ela, quem está longe mantém a forma (jogo mais fluido)
+ {const o=ball.owner;if(grp!=="ATT"){tz*=1-.2*cl((38-bd)/22,0,1)}   // bola perto da nossa área: o bloco fecha o corredor central
+  if(o&&o.side!==me&&grp!=="ATT"&&!chasers[me].includes(p)&&near[me].has(p)){const q=o.mesh.position,cd=(q.x-own)*me;if(cd<31){const gx=own-q.x,gz=-q.z,gl=Math.hypot(gx,gz)||1,w=.7*cl((31-cd)/9,0,1),lx=q.x+gx/gl*5.2,lz=q.z+gz/gl*5.2;tx+=(lx-tx)*w;tz+=(lz-tz)*w}}}   // fecha a linha de remate: os 2 defesas mais próximos tapam o caminho à baliza
  if(mk&&mk.side!==me&&mk!==ball.owner&&grp!=="ATT"){const q=mk.mesh.position,qd=(q.x-own)*me,ux=own-q.x,uz=-q.z,ul=Math.hypot(ux,uz)||1,
    mx=q.x+ux/ul*p.markDist,mz=q.z+uz/ul*p.markDist+(b.z-q.z)*.08,dd=Math.hypot(mx-tx,mz-tz);
   mw=(grp==="DEF"?.6:.55)*cl(1.25-dd/24,0,1);tx+=(mx-tx)*mw;tz+=(mz-tz)*mw;
@@ -2245,8 +2251,9 @@ function ballPhysics(dt){const v=ball.velocity,b=ball.position,o=ball.owner;
  if(sp){v.set(0,0,0);return}
  if(o){const m=o.mesh.position,d=o.dir,k=1-Math.exp(-(7+o.st.dri/6)*dt*(o.tired?.7:1)),lead=.9-o.st.dri*.003+(o.sprinting?.3:0)+(o.tired?.12:0);
   const tch=.2*Math.max(0,Math.sin(o.ph*1))*cl(o.vel.length()/6,0,1);let tx=m.x+d.x*(lead+tch),tz=m.z+d.z*(lead+tch),kk=k;
-  o.shield=0;if(!o.sk&&o.vel.length()<7){let opp=null,od=2.5;for(const q of all){if(q.side===o.side||q.out)continue;const dd=Math.hypot(q.mesh.position.x-m.x,q.mesh.position.z-m.z);if(dd<od){od=dd;opp=q}}
-   if(opp){const sx=m.x-opp.mesh.position.x,sz=m.z-opp.mesh.position.z,sl=Math.hypot(sx,sz)||1,sh=cl((o.st.phy-45)/50,.2,1)*cl((2.5-od)/1.5,0,1);o.shield=sh;
+  o.shield=0;if(o.sk){let opp=null,od=2.5;for(const q of all){if(q.side===o.side||q.out)continue;const dd=Math.hypot(q.mesh.position.x-m.x,q.mesh.position.z-m.z);if(dd<od){od=dd;opp=q}}
+   if(opp){const sx=m.x-opp.mesh.position.x,sz=m.z-opp.mesh.position.z,sl=Math.hypot(sx,sz)||1,sh=cl((o.st.dri-40)/50,.25,1)*cl((2.5-od)/1.5,0,1);o.shield=sh;   // só protege a bola durante a finta, consoante o drible
+
     tx=tx*(1-.6*sh)+(m.x+sx/sl*(lead+.15))*.6*sh;tz=tz*(1-.6*sh)+(m.z+sz/sl*(lead+.15))*.6*sh}}
   if(o.sk){const u=ease(cl(o.sk.t/o.sk.dur,0,1));kk=Math.max(k,.45);
    if(o.sk.type==="e"){const sw=Math.sin(u*Math.PI*2)*.95*o.sk.side;tx+=-d.z*sw;tz+=d.x*sw}
@@ -2375,7 +2382,7 @@ function beginSetPiece0(type,side,x,z,label){for(const q of all)if(q.slot===0){q
  else if(type==="free"){aim.set(side,0,0);spot.set(x,R,z);tp.set(x-side*1.3,0,z)}
  else if(type==="fkd"||type==="pen"){spot.set(x,R,z);aim.set(side*L-x,0,type==="pen"?0:-z*.9).normalize();tp.set(x-aim.x*1.5,0,z-aim.z*1.5)}
  else{aim.set(side,0,0);spot.set(x,R,z);tp.set(x+(-sx)*0+sx*1,0,0)}
- for(const q of all){q.fl=0;q.fa=0;q.stun=0;q.slide=0} taker.mesh.position.copy(tp);taker.dir.copy(aim);taker.vel.set(0,0,0);taker.fl=0;taker.fa=0;if(taker.mesh){taker.mesh.rotation.z=0;taker.mesh.rotation.x=0}
+ for(const q of all){q.mesh.position.y=0;q.fl=0;q.fa=0;q.stun=0;q.slide=0;q.sk=null;q.hdr=null;q.fts=null;q.tk=0;q.spin=0;q.boost=0;q.fk=0;q.fx=null;q.dive=null;q.run=null}   // limpa qualquer estado preso (finta, cabeceamento, carrinho): era isto que impedia de bater a falta taker.mesh.position.copy(tp);taker.dir.copy(aim);taker.vel.set(0,0,0);taker.fl=0;taker.fa=0;if(taker.mesh){taker.mesh.rotation.z=0;taker.mesh.rotation.x=0}
  ball.position.copy(spot);ball.velocity.set(0,0,0);ball.owner=taker;ball.lastTouch=taker;ball.intended=null;ball.shot=false;ball.accT=0;ball.turnT=0;
  sp={type,side,taker,t:0,wait:type==="pen"?rnd(1.8,2.6):rnd(1.2,2.2),aim,tp,spot,human:side===humanSide&&!window.__aiAll,az:0,ay:.4,wd:+rnd(11,14).toFixed(1)};sfx("whistleShort");
  if(type==="fkd")buildWall();taker.ctrl=1;
@@ -2416,6 +2423,7 @@ function spExec(v){const p=sp.taker,a=sp.aim;p.dir.copy(a);p.in.copy(a);
   if(ty==="pen")ball.pen=true;aimY=ay;shoot(p,az,v,md);aimY=null;if(wl)wallJump={t:0,list:wl};return}
  if(sp.type==="throw"){throwBall(p,a,v);if(sp.human&&ball.intended)setH(ball.intended);endSp(p);p.cool=2.8;return}   // quem lança não volta a tocar logo na bola
  if(sp.type==="corner"&&charge.type==="pass"&&sp.shortOpt){const so=sp.shortOpt,hu=sp.human;endSp(p);passTo(p,so,cl(v,.32,.6),false,p.st.pas/100,"n");logEv("TÁTICA",`Canto curto: ${p.name} (PAS ${p.st.pas}) toca para ${so.name}`);if(hu){setH(so);switchCD=.5}return}
+ if(sp.type==="ko"&&sp.mate&&a.x*(-sp.side)<.45&&charge.type==="pass"){const mt=sp.mate,hu=sp.human;endSp(p);passTo(p,mt,cl(v,.3,.5),false,p.st.pas/100,"n");logEv("TÁTICA",`Saída de bola: ${p.name} toca no colega ao lado (${mt.name})`);if(hu){setH(mt);switchCD=.5}return}   // só vai para trás se apontares para trás; senão, passa ao colega ao lado
  const lob=sp.type==="throw"?true:charge.type!=="pass";
  humanPass(v,lob?"lob":"pass",sp.type==="corner");endSp(p)}
 function aiSp(){const p=sp.taker,cfg=cfgOf(p);p.dir.copy(sp.aim);
@@ -2572,11 +2580,12 @@ function gkWatch(dt){for(const q of all)if(q.slot===0){if(q.dive){q.dive.t+=dt;i
    if(dx*v.x>0&&Math.abs(dx)<34&&Math.abs(ball.position.z)<GW+6){const t=Math.max(.05,dx/v.x),pz=ball.position.z+v.z*t,py=ball.position.y+v.y*t-4.9*t*t;
     if(t<1.5)gk.rdy=1;
     if(!gk.dive&&gk.diveCD<=0&&py<3.3&&Math.abs(pz)<GW+2.2){const cfg=cfgOf(gk),need=Math.abs(pz-gm.z),reach=2.7+2.3*cfg.gk,type=need<=1.75?(py>1.95?"jump":"stand"):"dive",fl=cl(.3+need*.05,.3,.62);
+     if(ball.beat&&!ball.pen&&need<1.5&&py<2.3)ball.beat=false;   // a bola passa-lhe pelo corpo: então é defesa (nunca "atravessa" o guarda-redes)
      if(type!=="stand"&&t<=fl+.2){
       let sd=Math.sign(pz-gm.z)||1,tz=pz;
       if(ball.pen&&Math.random()>.5+.12*cfg.gk){sd=-sd;tz=gm.z+sd*rnd(1.5,3)}   // penálti: adivinha o lado
       else if(need>reach){ball.beat=true;tz=gm.z+sd*reach}   // fora do alcance → golo
-      else if(ball.beat)tz=gm.z+sd*Math.max(0,need-rnd(.9,1.9));   // chega tarde: roça com as pontas dos dedos
+      else if(ball.beat)tz=gm.z+sd*Math.max(0,need-rnd(1.4,2.1));   // chega tarde: roça com as pontas dos dedos
       gkDive(gk,type,sd,py,cl(tz,-GW-2.6,GW+2.6),fl);logEv("GR",`${gk.name} ${type==="jump"?"salta":"mergulha"} (${type==="jump"?"bola alta":"à "+(sd>0?"direita":"esquerda")}) · distância ${need.toFixed(1)} m (alcance ${reach.toFixed(1)} m) · ${ball.beat?"não chega":"chega à bola"}`)}}}}}
  // 2) bolas altas / cruzamentos na área: o GR sai e salta para agarrar, se estiver mais perto que os atacantes
  for(const gk of all){if(gk.slot!==0)continue;gk.claim=null}
@@ -3063,7 +3072,7 @@ function animate(dt,t){rainStep(t);const cel=gameState==="GOAL_CELEBRATION";if(d
    else if(p.sk.type==="e"){roll=Math.sin(u*Math.PI*2)*.4*p.sk.side;l0=Math.sin(u*Math.PI*3)*1.05;l1=-l0*.6;a0=-.9*p.sk.side;a1=.9*p.sk.side;pitch=.16}
    else{pitch=.12;l0=Math.sin(u*Math.PI*2)*.7;l1=-l0;a0=a1=-.7;roll=Math.sin(u*Math.PI)*.18*p.sk.side}}
   if(p.th>0){p.th-=dt;const u=1-cl(p.th/.4,0,1);const w=u<.4;a0=w?-2.9*ease(u/.4):-2.9+3.6*ease(cl((u-.4)/.6,0,1));a1=w?-1.2*(u/.4):-1.2+1.2*ease(cl((u-.4)/.6,0,1));pitch=w?-.16*(u/.4):.3*Math.sin(cl((u-.4)/.6,0,1)*Math.PI*.8);l0=.35;l1=-.2}   // guarda-redes: lançamento por cima do ombro
-  else if(p.kt>0){const kd=p.ktD||.22,kP=p.kP||.6;p.kt-=dt;const u=1-cl(p.kt/kd,0,1),bk=.6+.5*kP;l0=u<.15?-bk*(u/.15):-bk+(bk+.9+.9*kP)*ease(cl((u-.15)/.85,0,1));l1=-.3*Math.sin(u*Math.PI)*(.5+kP);pitch=u<.15?-.12:.1+.16*kP;a0=.6;a1=-.9}   // remate/passe: balanço proporcional à força
+  else if(p.kt>0){const kd=p.ktD||.22,kP=p.kP||.6;p.kt-=dt;const u=1-cl(p.kt/kd,0,1),bk=.6+.5*kP;l0=u<.15?-bk*(u/.15):-bk+(bk+.9+.9*kP)*ease(cl((u-.15)/.85,0,1));l1=-.3*Math.sin(u*Math.PI)*(.5+kP);pitch=u<.15?-.12:.1+.16*kP;a0=.6;a1=-.9;if(p.kL){let t_=l0;l0=l1;l1=t_;t_=a0;a0=a1;a1=t_}}   // perna de remate: direita (legs[0]) ou esquerda   // remate/passe: balanço proporcional à força
   else if(p.fk>0){const u=1-cl(p.fk/.5,0,1);l0=1.15*Math.sin(u*Math.PI);pitch=-.1*Math.sin(u*Math.PI)}
   else if(p===H&&charge.on){l1=-.95*charge.t;pitch=-.12*charge.t;a0=-.4*charge.t;a1=.4*charge.t}
   if(p.tk>0){l0=1.5;l1=-.4;pitch=.5;a0=-.8;a1=.8}
@@ -3259,7 +3268,7 @@ window.__shotTest=(side,x,z,aimZ,v,mode)=>{const p=(side>0?home:away).find(q=>q.
  const gk=(side>0?away:home)[0];gk.mesh.position.set(side*(L-1.6),0,0);{let k=0;for(const o of all){if(o===p||o===gk)continue;o.mesh.position.set(-side*(30+k%5),0,((k%2)?1:-1)*(5+k));o.vel.set(0,0,0);k++}}const s0=score.home+score.away,res={x,z,aimZ,v,ev:[]};
  shoot(p,aimZ,v,mode||"n");if(window.__force){const F=window.__force,gx=side*L,dd=Math.hypot(gx-x,F.tz-z),T=dd/F.spd;ball.velocity.set((gx-x)/T,(F.ty-R)/T+4.9*T,(F.tz-z)/T);ball.shot=true;if(window.__fb)ball.beat=true}let t=0,out=null;res.beat=ball.beat;matchTimer.elapsed=0;let mg=99;res.tr=[];for(;t<420;t++){if(t%6===0&&t<80)res.tr.push([+gk.mesh.position.x.toFixed(1),+gk.mesh.position.z.toFixed(1),+ball.position.x.toFixed(0),+ball.position.y.toFixed(1),+ball.position.z.toFixed(0),+ball.velocity.x.toFixed(0),ball.owner?1:0]);matchTimer.elapsed=0;update(1/60);if(!res.cr&&ball.position.x*side>=L-.3){res.cr={z:+ball.position.z.toFixed(1),y:+ball.position.y.toFixed(1)}}mg=Math.min(mg,Math.hypot(gk.mesh.position.x-ball.position.x,gk.mesh.position.z-ball.position.z));if(gameState!=="PLAYING"){out=gameState;break}if(ball.owner){out="owner:"+ball.owner.name+(ball.owner===gk?"(GR)":"");break}if(!ball.shot&&t>30&&ball.velocity.length()<1.2)break}
  res.out=out||"free";res.mg=+mg.toFixed(1);res.gkz=+gk.mesh.position.z.toFixed(1);res.goal=(score.home+score.away)>s0;res.t=t;res.gkd=!!gk.dive;if(res.goal){score.home=score.away=0}gameState="PLAYING";return res};
-window.__rep=()=>{const ok=startReplay(null);return ok};window.__rpq=()=>({st:gameState,pos:rp&&rp.pos|0,n:rp&&rp.fr.length,rps:all.filter(q=>q.rps).length,l:all[5].legs[0].rotation.x,r:all[5].rps&&all[5].rps[0]});window.__sim=n=>{for(let i=0;i<n;i++)update(1/60)};window.__log=()=>LOG;window.__world=()=>({all:all.map(p=>({n:p.name,s:p.side,sl:p.slot,x:+p.mesh.position.x.toFixed(1),z:+p.mesh.position.z.toFixed(1),v:+p.vel.length().toFixed(1)})),ball:{x:+ball.position.x.toFixed(1),y:+ball.position.y.toFixed(1),z:+ball.position.z.toFixed(1)},score:{...score},st:gameState});
+window.__rep=()=>{const ok=startReplay(null);return ok};window.__rpq=()=>({st:gameState,pos:rp&&rp.pos|0,n:rp&&rp.fr.length,rps:all.filter(q=>q.rps).length,l:all[5].legs[0].rotation.x,r:all[5].rps&&all[5].rps[0]});window.__foulTest=()=>{const o=H,p=away[8];gameState="PLAYING";sp=null;adv=null;ball.owner=null;o.mesh.position.set(-5,0,8);p.mesh.position.set(-4,0,8);ball.position.set(-5,R,8);ball.velocity.set(0,0,0);setOwner(o);o.sk={type:"e",t:0,dur:.4,dx:1,dz:0,side:1};o.fts={};const r=callFoul(p,o,false,1);const out={r:String(r),st0:gameState,sp0:sp&&sp.type};for(let i=0;i<260;i++){update(1/60);if(sp)break}out.sp=sp&&sp.type;out.taker=sp&&sp.taker.name+" side"+sp.taker.side+" H="+(sp.taker===H)+" fl="+sp.taker.fl+" stun="+sp.taker.stun;out.humanSide=humanSide;if(sp){for(let i=0;i<30;i++)update(1/60);out.taker2=sp&&sp.taker.name+" fl="+sp.taker.fl+" Hstay="+(sp.taker===H)+" hum="+sp.human;out.mate=!!sp.mate;out.skAfter=String(H.sk)+" fts="+String(H.fts)+" ownerIsH="+(ball.owner===H);if(sp&&sp.human){sp.aim.set(1,0,0);try{spExec(.6)}catch(e){out.err=String(e)}out.after=sp?"still sp":"sp ended";out.vel=[ball.velocity.x.toFixed(1),ball.velocity.z.toFixed(1)];out.owner=ball.owner&&ball.owner.name;out.log=(window.__LA||[]).slice(-4).map(x=>x.slice(0,200))}}return out};window.__sim=n=>{for(let i=0;i<n;i++)update(1/60)};window.__log=()=>LOG;window.__world=()=>({all:all.map(p=>({n:p.name,s:p.side,sl:p.slot,x:+p.mesh.position.x.toFixed(1),z:+p.mesh.position.z.toFixed(1),v:+p.vel.length().toFixed(1)})),ball:{x:+ball.position.x.toFixed(1),y:+ball.position.y.toFixed(1),z:+ball.position.z.toFixed(1)},score:{...score},st:gameState});
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;gpPoll();
  if(gameState==="PLAYING"){clock+=dt;update(dt)}else if(gameState==="GOAL_CELEBRATION"){clock+=dt;celebrate(dt)}
  else if(gameState==="REPLAY"){clock+=dt;stepReplay(dt)}else if(gameState==="VAR"){clock+=dt;stepVar(dt)}else if(gameState==="SUBS"){clock+=dt;stepSubs(dt)}
